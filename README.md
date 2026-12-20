@@ -1,6 +1,8 @@
 # Meeting the Works III · Vincent van Gogh
 # 與作品相遇 III・文森・梵谷
 
+[Play at Jolly Chubby Studio](https://jollychubbystudio.com/meeting-the-works-03/) · [The Yellow Train](https://jollychubbystudio.com/meeting-the-works-03/#train) · [The Other Chair](https://jollychubbystudio.com/meeting-the-works-03/#chair) · [Download the offline edition](https://github.com/jaychtw/meeting-the-works-03/raw/refs/heads/main/Meeting-the-Works-III.html)
+
 Two interpretations of the same painter. Open either cover first. The language button switches between English and Traditional Chinese without leaving a scene.
 
 **I · The Yellow Train / 黃色列車**
@@ -17,7 +19,7 @@ Open the shutters for a guest. Arrange sunflowers, then see your still life besi
 
 ## Play
 
-Open `Meeting-the-Works-III.html` in a WebGL-capable browser for both stories offline. If building from source, run `node tools/pack.cjs` first. Alternatively serve the repository over HTTP for the modular version. The entrance accepts `#train` and `#chair` for a direct start.
+Open `Meeting-the-Works-III.html` in a WebGL-capable browser for both stories offline. If building from source, run `node tools/pack.cjs` first. Serve the repository root for the hosted edition or open `lobby.html` over HTTP for the modular version. The entrance accepts `#train` and `#chair` for a direct start.
 
 用支援 WebGL 的瀏覽器開啟完整版 HTML 檔即可離線遊玩。點「繁」可切換為繁體中文。兩篇分別儲存進度。若瀏覽器禁止本機儲存，關閉頁面後便不保留進度。
 
@@ -38,7 +40,7 @@ The pause panel includes reduced motion and replay controls. Replaying a walk ke
 
 The travel print is a 1560 × 2020 PNG. Flower and chair prints are 1800 × 2200 PNGs. Use the save link or the image’s own save menu. No upload, account, microphone, camera access or external service is needed.
 
-## Build and review
+## Build and test
 
 Use Node 20 or later. There are no npm dependencies.
 
@@ -49,7 +51,7 @@ node tests/bundle.cjs
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-The offline build embeds every WebP, the furniture archive, the scripts, stylesheet, sources and license. A content security policy disallows network requests in that build. The modular build loads those files from its own static folder.
+The offline build embeds every WebP, the furniture archive, the scripts, stylesheet, sources and license. A content security policy disallows network requests in that build. The hosted edition uses the same game with sharing tags from `press/share.html`. The original catalog art is in `press/`. The modular build loads local files from the repository.
 
 The train uses a WebGL relief surface with independent near scenery, local movement for water, wheat and sky, and a Canvas 2D journal. In the room, Three.js draws the meshes with per-surface paint, directional light and an edge pass. Web Audio synthesizes a score and local ambience.
 

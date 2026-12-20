@@ -17,5 +17,8 @@ try{
  assert.ok(index.includes("connect-src 'none'")&&index.includes('The MIT License'));
  const shipped=path.join(home,'Meeting-the-Works-III.html');
  if(fs.existsSync(shipped))assert.ok(fs.readFileSync(shipped).equals(fs.readFileSync(out)),'Rebuild the standalone using node tools/pack.cjs');
+ const hosted=fs.readFileSync(path.join(home,'index.html'),'utf8');
+ const share=fs.readFileSync(path.join(home,'press/share.html'),'utf8').trim();
+ assert.ok(hosted.includes(share)&&hosted.replace('\n'+share,'')===index,'Hosted edition differs from approved offline build');
  console.log('Offline build, network restriction, license and all embedded assets verified');
 }finally{fs.rmSync(tmp,{recursive:true})}

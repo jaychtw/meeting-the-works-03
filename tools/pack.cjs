@@ -1,4 +1,4 @@
-// Offline review edition. No dependencies, bundler or runtime server required.
+// Offline edition. No dependencies, bundler or runtime server required.
 const fs=require('node:fs'), path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=(p,enc='utf8')=>fs.readFileSync(path.join(root,p),enc);
@@ -8,7 +8,7 @@ for(const file of fs.readdirSync(path.join(root,'assets')).sort()){
  if(file.endsWith('.webp'))art[file.slice(0,-5)]='data:image/webp;base64,'+read('assets/'+file,'base64');
 }
 const inline=js=>'<script>\n'+js.replace(/<\/script/ig,'<\\/script')+'\n</script>';
-const result=read('index.html')
+const result=read('lobby.html')
  .replace(/<link rel="stylesheet" href="(.*?)">/g,(_,f)=>'<style>\n'+read(f)+'\n</style>')
  .replace(/<script src="([^"]+)"><\/script>/g,(_,f)=>{
    const bundle=f==='src/collection.js'?inline('window.INLINE='+JSON.stringify(art)+';')+'\n':'';
@@ -21,3 +21,9 @@ fs.mkdirSync(path.dirname(out),{recursive:true});
 fs.writeFileSync(out,result);
 console.log(path.basename(out),Buffer.byteLength(result),'bytes,',Object.keys(art).length-1,'images and 1 model archive');
 
+
+if(!process.argv[2]){
+ const hosted=result.replace('</title>',()=>'</title>\n'+read('press/share.html').trim());
+ fs.writeFileSync(path.join(root,'index.html'),hosted);
+ console.log('Hosted edition includes sharing metadata');
+}
