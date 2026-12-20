@@ -25,7 +25,14 @@ function newRide(){return {i:0,d:0,x:0,framed:[],found:[],seen:[],ending:false,f
 function newHome(){return {i:0,chores:[],flowers:[],pair:0,choice:0,finished:false,studio:{chair:0,light:0,weather:0,wall:0,yaw:-.24,items:[]}}}
 function loadKey(key){try{return JSON.parse(localStorage.getItem('mtw3.2/'+key))}catch{}}
 function storeKey(key,s){try{localStorage.setItem('mtw3.2/'+key,JSON.stringify(s))}catch{}}
-function save(){storeKey('train',rt);storeKey('chair',hs);storeKey('preferences',{lang,quiet,reduced})}
+// Do not rewrite the other story when a tab loses focus.
+const savedCopies={};
+function remember(key,value){
+ const record=JSON.stringify(value);
+ if(savedCopies[key]===record)return;
+ storeKey(key,value);savedCopies[key]=record
+}
+function save(){remember('train',rt);remember('chair',hs);remember('preferences',{lang,quiet,reduced})}
 function readProgress(){
  let p=loadKey('preferences')||{};lang=p.lang===1?1:0;quiet=!!p.quiet;reduced=typeof p.reduced==='boolean'?p.reduced:matchMedia('(prefers-reduced-motion: reduce)').matches;
  let t=loadKey('train'),s=loadKey('chair');

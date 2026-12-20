@@ -184,3 +184,26 @@ dialog .chrono{display:grid;gap:5px;margin:12px 0}
 #dialog .print{display:block}
 #dialog #proof{width:auto;max-width:100%;margin:0 auto 12px}
 
+
+#label{position:absolute;left:50%;transform:translateX(-50%);z-index:2;font:14px var(--serif);border-radius:3px;color:#302519;white-space:nowrap;background:#e2cf9d;border:1px solid #f1e5bb;box-shadow:0 3px 6px #140e0e55;padding:4px 13px;min-height:38px}
+#label svg{width:16px}
+@media(max-height:540px){#label{min-height:30px;font-size:13px;padding:2px 8px}}
+
+@media(max-width:425px){
+ .palette.pane2 .selectlist .tonal{padding:5px 8px;gap:3px}
+ .palette.pane2 .selectlist .tonal svg{display:none}
+ .palette.pane1 .selectlist{gap:3px}
+ .palette.pane1 .selectlist .tonal{padding:5px 8px}
+ .palette.pane1 .selectlist .tonal svg{display:none}
+}
+@media(max-width:355px){
+ .palette.pane2 .selectlist .tonal{padding:5px}
+ .palette.pane2 .selectlist{gap:2px}
+}
+@media(max-width:370px) and (orientation:portrait){.rail-meter{top:136px}}
+@media(max-height:390px) and (orientation:landscape){
+ .heading h2{font-size:17px}
+ .caption{font-size:14px}
+ .dock .row{flex-wrap:nowrap}
+ .dock .row button:not(.icon){padding:5px 10px;white-space:nowrap}
+}

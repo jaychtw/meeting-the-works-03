@@ -84,11 +84,12 @@ const house=(()=>{
    if(pane===1)panel+=small('centre',L('Centre view','視角回正'),'frame');
    if(pane===2)panel=it?small('west',L('Left','向左'),'left')+small('north',L('Farther','向後'),'up')+small('south',L('Closer','向前'),'down')+small('east',L('Right','向右'),'right')+btn('rotate',L('Rotate','旋轉'),'retry','tonal')+btn('remove',L('Remove','移除'),'minus','tonal'):'';
    let note=it?T(objects[names.indexOf(it.name)])+'　·　'+L('Drag to place','拖曳擺放'):L('Choose an object. Drag the background to orbit.','選擇物件。拖曳背景可轉動視角。');
+   if(pane===0&&W<910)note=L('Swipe for more objects. Drag the room to turn.','左右滑動查看更多物件，拖曳背景轉動視角。');
    if(it&&pane!==1)pins=pin('chosen',-70,-70,T(objects[names.indexOf(it.name)]),'<span></span>','draggable');
    controls=btn('pane0',L('Objects','物件'),'plus','choice'+(pane===0?' active':''))+btn('pane1',L('Setting','場景'),'eye','choice'+(pane===1?' active':''));
    if(it)controls+=btn('pane2',L('Place','擺放'),'frame','choice'+(pane===2?' active':''));
    controls+=btn('export',L('Print','輸出'),'save','act');
-   alt='<div class="palette"><small>'+(pane===1?L('Chair　·　Light　·　Wall　·　Window','椅子　·　光線　·　牆色　·　窗景'):note)+'</small><div class="row selectlist">'+panel+'</div><div class="row">'+controls+'</div></div>';
+   alt='<div class="palette pane'+pane+'"><small>'+(pane===1?L('Chair　·　Light　·　Wall　·　Window','椅子　·　光線　·　牆色　·　窗景'):note)+'</small><div class="row selectlist">'+panel+'</div><div class="row">'+controls+'</div></div>';
   }
   $('pins').innerHTML=pins;
   ui(header+(alt||'<div class="dock"><div class="caption">'+caption+'</div><div class="row">'+buttons+'</div></div>'));
@@ -178,7 +179,11 @@ const house=(()=>{
   if(failed)return;
   if(k==='0'){resetView();changes=1;save()}
   if(k===' '){let control=$('interface').querySelector('.act');if(control)act(control.dataset.do)}
-  if(k==='delete'&&[1,5].includes(hs.i)&&!pose)act('remove')
+  if(k==='delete'&&[1,5].includes(hs.i)&&!pose)act('remove');
+  if((k==='['||k===']')&&[1,5].includes(hs.i)&&items().length&&!pose){
+   const count=items().length;selected=(selected+(k===']'?1:-1)+count)%count;
+   if(hs.i===5)pane=2;layout()
+  }
  }
  function input(dt){
   const press=(a,b)=>+(keys.has(a)||keys.has(b));

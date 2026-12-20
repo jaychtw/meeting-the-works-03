@@ -96,7 +96,7 @@ const rail=(()=>{
    ui(phase==='river'?'<div class="dock">'+btn('see',L('Look into the water','望向水面'),'eye','act')+'</div>':'');return
   }
   if(phase==='museum'){
-   ui('<div class="finale" id="closing">'+line('1853　·　1890')+'<h2>'+L('Vincent van Gogh','文森・梵谷')+'</h2><p>'+L('“The sight of the stars always makes me dream.”','「每當仰望群星，我總會做起夢來。」')+' <small>— '+L('To Theo, July 1888','致西奧，1888 年 7 月')+'</small></p><div class="row">'+btn('index',L('Journal','手札'),'book','pill')+btn('souvenir',L('Keep the journey','收藏旅程'),'save','act')+small('again',L('Replay','重玩'),'retry')+small('chair',L('The Other Chair','對面的椅子'),'next')+'</div></div>');return
+   ui('<button id="label" data-do="portrait" hidden>'+icon('eye')+L('Self-Portrait · 1889','自畫像 · 1889')+'</button><div class="finale" id="closing">'+line('1853　·　1890')+'<h2>'+L('Vincent van Gogh','文森・梵谷')+'</h2><p>'+L('“The sight of the stars always makes me dream.”','「每當仰望群星，我總會做起夢來。」')+' <small>— '+L('To Theo, July 1888','致西奧，1888 年 7 月')+'</small></p><div class="row">'+btn('index',L('Journal','手札'),'book','pill')+btn('souvenir',L('Keep the journey','收藏旅程'),'save','act')+small('again',L('Replay','重玩'),'retry')+small('chair',L('The Other Chair','對面的椅子'),'next')+'</div></div>');return
   }
   if(!caught())$('pins').innerHTML=pin('find',-100,-100,T(e.item),'<span></span>','relic');
   ui(heading+'<div id="sight" class="stagehint" hidden></div><div class="rail-meter">'+icon('star')+rt.found.length+'/10　'+icon('frame')+rt.framed.length+'/10</div><div class="dock"><div class="caption" id="cue"></div><div class="row compact">'+
@@ -112,6 +112,9 @@ const rail=(()=>{
   if(a==='see'){go('reveal');sound.play('find');return}
   if(a.startsWith('ride-')){jump(+a.slice(5));return}
   if(a==='reflect'){rt.i=9;rt.ending=true;rt.finished=false;go('river');return}
+  if(a==='portrait'){
+   modal('portrait',L('Vincent van Gogh','文森・梵谷'),'<img class="print" src="'+tex('face')+'" alt="'+L('Self-Portrait, 1889','自畫像，1889')+'"><p>'+L('A Dutch painter, born in 1853. The sea you walked beside and the fields you crossed are eight years apart. In between, Vincent wrote to his brother Theo about the ordinary things he wanted to paint.','荷蘭畫家梵谷生於 1853 年。你走過的海岸和麥田，畫於相隔八年的時空。這些年裡，他在給弟弟西奧的信中，寫下那些想畫的平凡事物。')+'</p><p>'+L('In July 1888 he imagined taking a train to a town on a map and wondered about travelling to a star. Your train has been following that thought.','1888 年 7 月，他從搭火車前往地圖上的小鎮，聯想到人能否也這樣抵達一顆星。你的列車，也沿著這個念頭前行。')+'</p><p class="fine">'+L('Letter 638 to Theo · Arles, July 1888','致西奧第 638 封信 · 亞爾，1888 年 7 月')+'</p>'+btn('close',L('Return to the gallery','回到展廳'),'back','act'));return
+  }
   if(a==='souvenir'){ticket();return}
   if(a.startsWith('view-')){let i=+a.slice(5);modal('painting',T(route[i].title),'<img class="print" src="'+tex(route[i].art)+'"><p>'+T(route[i].place)+' · '+route[i].year+'</p>'+(rt.found.includes(i)?'<p><i>'+T(route[i].note)+'</i></p>':'')+'<div class="row">'+btn('index',L('Journal','手札'),'book','tonal')+btn('ride-'+i,L('Revisit','重訪'),'walk','act')+'</div>');return}
   if(phase!=='walk')return;
@@ -222,18 +225,24 @@ const rail=(()=>{
   const u=Math.max(1,H/630),a=H*.68+Math.sin(i*2)*13;
   g.save();g.translate(x,a);g.scale(u,u);
   if(i%3===0){
-   g.strokeStyle='#38261b';g.lineWidth=10;g.beginPath();g.moveTo(2,190);g.lineTo(-4,-276);g.stroke();g.fillStyle='#594426';g.fillRect(-32,-241,59,9);
-   for(let h of [-25,16]){g.fillStyle='#7b9277';g.fillRect(h,-254,7,14)}
+   g.lineCap='round';g.strokeStyle='#291e1b';g.lineWidth=10;g.beginPath();g.moveTo(2,190);g.lineTo(-4,-276);g.stroke();
+   g.strokeStyle='#8e6435';g.lineWidth=2;g.beginPath();g.moveTo(5,84);g.lineTo(-.5,-275);g.stroke();
+   for(let y of [-229,-258]){
+    g.fillStyle='#60442b';g.fillRect(-38,y,68,7);g.fillStyle='#957145';g.fillRect(-37,y,67,1.5);
+    for(let h of [-29,-16,1,16]){g.fillStyle='#719193';g.fillRect(h,y-8,6,8);g.fillStyle='#d5ba82';g.fillRect(h,y-10,5,3)}
+   }
   }else{
    let Rand=seed(i+94),h=116+Rand()*136;
-   g.fillStyle='#13291e';g.beginPath();g.moveTo(0,65);
+   g.fillStyle='#112c29';g.beginPath();g.moveTo(0,65);
    for(let s of [-1,1]){
     for(let j=0;j<=22;j++){let v=(s<0?j:22-j)/22;g.lineTo(s*(7+Rand()*10+21*Math.sin(Math.pow(v,.7)*Math.PI)),55-v*h)}
    }g.fill();
-   for(let j=0;j<180;j++){
-    let v=Rand();g.strokeStyle=['#225336','#60622d','#112d2c','#92843d','#335044'][j%5];g.lineWidth=1+Rand()*3;
-    let p=(Rand()-.61)*(12+47*Math.sin(Math.pow(v,.7)*Math.PI)),y=52-v*h;
-    g.beginPath();g.moveTo(p,y);g.lineTo(p+Rand()*7,y-12);g.stroke()
+   g.lineCap='round';
+   for(let j=0;j<380;j++){
+    let v=Rand(),f=Rand(),p=(f-.5)*(10+48*Math.sin(Math.pow(v,.78)*Math.PI)),y=58-v*h;
+    g.strokeStyle=(f>.63?['#435829','#59672c','#304b3d','#172b26','#727533']:['#0b2328','#203e2d','#162c30','#153335','#2b4831'])[j%5];
+    g.lineWidth=1+Rand()*4;
+    g.beginPath();g.moveTo(p,y);g.quadraticCurveTo(p+Math.sin(v*19)*6+p*.26,y-9,p+Rand()*6,y-7-Rand()*23);g.stroke()
    }
   }g.restore()
  }
@@ -278,6 +287,12 @@ const rail=(()=>{
    g.save();g.globalAlpha=(1-smooth(.72,.94,v))*(reduced?0:1);
    g.fillStyle=grad(g,0,H*.66,0,H,'#c5903500','#8b8125','#25351b');g.fillRect(0,H*.66,W,H*.34);
    let speed=1-(1-w)**1.46;
+   for(let i=-3;i<16;i+=3){
+    let x=W*(i*.42+.4-speed*4.32),a=H*.68+Math.sin(i*2)*13-265*Math.max(1,H/630);
+    if(x>W+30||x+W*1.26<0)continue;
+    g.lineWidth=1.5;g.strokeStyle='#171317be';
+    for(let n of [0,11,26]){g.beginPath();g.moveTo(x,a+n);g.quadraticCurveTo(x+W*.63,a+H*.103+n,x+1.26*W,a+n+Math.sin((i+3)*2)*13-Math.sin(i*2)*13);g.stroke()}
+   }
    for(let i=0;i<13;i++){let x=W*(i*.42+.4-speed*4.32);if(x> -130&&x<W+130)passing(i,x)}
    g.lineWidth=H*.007;g.strokeStyle='#403220';g.beginPath();g.moveTo(0,H*.79);g.lineTo(W,H*.79);g.stroke();
    for(let j=0;j<410;j++){
@@ -348,7 +363,11 @@ const rail=(()=>{
     let x=W*.5+i*offset;
     glow(g,x,H*y,H*.63,'#ffedbb',.46);
     mount(g,i===0?art.face:i>0?art.crows:art.night,x,H*y,i?H*k*1.25:W*.78,H*k);
-    g.fillStyle='#dbcba2';g.fillRect(x-H*.04,H*(y+k*.5)+22,H*.08,H*.023)
+    if(i){g.fillStyle='#dbcba2';g.fillRect(x-H*.04,H*(y+k*.5)+22,H*.08,H*.023)}
+   }
+   if($('label')){
+    let plaque=$('label');plaque.hidden=v<.93;
+    plaque.style.top=Math.min(H*(y+k*.5)+12,H-$('closing').offsetHeight+(H<540?4:34))+'px'
    }
    if($('closing')){$('closing').style.opacity=smooth(.47,.96,v);$('closing').style.visibility=v<.5?'hidden':'visible'}
    if(v<1&&!reduced){g.globalAlpha=1-smooth(0,.42,v);g.fillStyle='#06182b';g.fillRect(0,0,W,H);contain(g,art.hat,0,(y-k*.36)*H,W,k*H*.72);g.globalAlpha=1}
@@ -357,7 +376,7 @@ const rail=(()=>{
  function ticket(){
   let c=surface(1560,2020),a=c.getContext('2d');a.fillStyle='#f7edd2';a.fillRect(0,0,c.width,c.height);
   a.textAlign='center';a.fillStyle='#192f43';a.strokeStyle='#aa7e3c';a.lineWidth=2;a.strokeRect(38,38,1484,1944);
-  a.font='30px Georgia';a.fillText(L('M E E T I N G    T H E    W O R K S     ·     I I I','走進作品　·　第三卷'),780,116);
+  a.font='30px Georgia';a.fillText(L('M E E T I N G    T H E    W O R K S     ·     I I I','與作品相遇　·　第三卷'),780,116);
   a.font='italic 92px Georgia';a.fillText(L('The Yellow Train','黃色列車'),780,224);
   route.forEach((e,i)=>{
    let x=100+694*(i%2),y=298+310*Math.floor(i/2);let seen=rt.seen.includes(i);
