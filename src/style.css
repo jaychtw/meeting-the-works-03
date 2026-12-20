@@ -129,3 +129,13 @@ dialog .chrono{display:grid;gap:5px;margin:12px 0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .reduced *{animation:none!important;transition:none!important}
+.rail-meter{z-index:2}.pin.relic{width:52px;height:52px}.rail-meter{pointer-events:none}
+@media(max-width:680px) and (orientation:portrait){h1{font-size:min(10.6vw,5.55vh)}}
+@media(max-height:440px){.rail-meter{min-height:44px;background:#081928a0;border-radius:25px;padding:0 8px}}
+
+.draggable{width:58px;height:58px;cursor:move}.draggable:after{animation:none;border:1px dashed #fff1aa;opacity:.9}
+.draggable:before{content:'✦';position:absolute;right:-2px;top:-7px;font-size:18px}
+.selectlist{max-width:min(940px,98vw);padding-inline:3px}
+.selectlist .choice{flex-shrink:0}
+@media(max-width:700px),(max-height:540px){.selectlist{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin}}
+
