@@ -27,14 +27,19 @@ function loadKey(key){try{return JSON.parse(localStorage.getItem('mtw3.2/'+key))
 function storeKey(key,s){try{localStorage.setItem('mtw3.2/'+key,JSON.stringify(s))}catch{}}
 function save(){storeKey('train',rt);storeKey('chair',hs);storeKey('preferences',{lang,quiet,reduced})}
 function readProgress(){
- let p=loadKey('preferences')||{};lang=p.lang===1?1:0;quiet=!!p.quiet;reduced=p.reduced??matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let p=loadKey('preferences')||{};lang=p.lang===1?1:0;quiet=!!p.quiet;reduced=typeof p.reduced==='boolean'?p.reduced:matchMedia('(prefers-reduced-motion: reduce)').matches;
  let t=loadKey('train'),s=loadKey('chair');
  rt=newRide();hs=newHome();
- if(t&&Number.isInteger(t.i)&&route[t.i]&&[t.seen,t.framed,t.found].every(a=>Array.isArray(a)&&a.every(j=>Number.isInteger(j)&&route[j]))&&Number.isFinite(t.x)&&Number.isFinite(t.d)){
+ if(t&&Number.isInteger(t.i)&&route[t.i]&&[t.seen,t.framed,t.found].every(a=>Array.isArray(a)&&a.length<=route.length&&a.length===new Set(a).size&&a.every(j=>Number.isInteger(j)&&route[j]))&&Number.isFinite(t.x)&&Number.isFinite(t.d)){
   rt={...rt,...t,x:clamp(t.x,-1,1),d:clamp(t.d)}
  }
- if(s&&Number.isInteger(s.i)&&scenes[s.i]&&[s.flowers,s.chores,s.studio?.items].every(Array.isArray)&&s.flowers.length<=12&&s.flowers.every(o=>o&&[o.x,o.y,o.kind].every(Number.isFinite))&&s.studio.items.every(o=>o&&names.includes(o.name)&&[o.x,o.z,o.a].every(Number.isFinite))&&['chair','light','weather','wall','yaw'].every(k=>Number.isFinite(s.studio[k]))&&[0,1,2].includes(s.pair)){
- hs={...hs,...s}
+ if(s&&Number.isInteger(s.i)&&scenes[s.i]&&[s.flowers,s.chores,s.studio?.items].every(Array.isArray)&&s.flowers.length<=12&&s.flowers.every(o=>o&&[o.x,o.y].every(Number.isFinite)&&Math.abs(o.x)<=.43&&o.y>=.51&&o.y<1.15&&[0,1,2].includes(o.kind))&&s.studio.items.every(o=>o&&names.includes(o.name)&&[o.x,o.z,o.a].every(Number.isFinite))&&['chair','light','weather','wall','yaw'].every(k=>Number.isFinite(s.studio[k]))&&[0,1,2].includes(s.pair)){
+  if(s.chores.length>4||s.chores.some(n=>![0,1,2,3].includes(n))||new Set(s.chores).size!==s.chores.length)return;
+ if(s.studio.items.length>4||new Set(s.studio.items.map(o=>o.name)).size!==s.studio.items.length)return;
+ const limit={light:3,chair:3,wall:4,weather:4};
+ if(Object.keys(limit).some(k=>!Number.isInteger(s.studio[k])||s.studio[k]<0||s.studio[k]>=limit[k]))return;
+ hs={...hs,...s,backdrop:[0,1,2].includes(s.backdrop)?s.backdrop:0};
+ hs.studio.yaw=clamp(hs.studio.yaw,-.71,.71);settle(hs.studio.items)
  }
 }
 function tex(k){return window.INLINE?.[k]||'assets/'+k+'.webp'}
@@ -46,7 +51,6 @@ function cover(g,img,x,y,w,h,ax=.5,ay=.5,scale=1){
 function contain(g,img,x,y,w,h){let s=Math.min(w/img.width,h/img.height);g.drawImage(img,x+(w-img.width*s)*.5,y+(h-img.height*s)*.5,img.width*s,img.height*s)}
 function grad(g,x,y,a,b,...cols){let s=g.createLinearGradient(x,y,a,b);cols.forEach((v,i)=>s.addColorStop(i/(cols.length-1),v));return s}
 function glow(g,x,y,r,color,alpha=1){g.save();g.globalAlpha*=alpha;let v=g.createRadialGradient(x,y,0,x,y,r);v.addColorStop(0,color);v.addColorStop(1,color+'00');g.fillStyle=v;g.fillRect(x-r,y-r,r*2,r*2);g.restore()}
-function png(c,name){let link=document.createElement('a');link.download=name+'.png';link.href=c.toDataURL('image/png');document.body.append(link);link.click();link.remove()}
 const shapes={
  sound:'M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16M19 5Q26 12 19 19',
  mute:'M3 9H7L12 5V19L7 15H3Z M16 9L22 15M16 15L22 9',
@@ -73,3 +77,30 @@ function bar(text,detail=''){return '<div class="heading">'+line(detail)+'<h2>'+
 function ui(html){$('interface').innerHTML=html}
 function pin(act,x,y,label,html,cl=''){return '<button style="left:'+x+'px;top:'+y+'px" data-do="'+act+'" class="pin '+cl+'" aria-label="'+label+'" title="'+label+'">'+html+'</button>'}
 function movePin(el,x,y){el.style.left=x+'px';el.style.top=y+'px'}
+
+// Keep each prop inside the woven seat, including when the player rotates it.
+// Radii bound the horizontal projection of each Blender mesh, in metres.
+const footprint={specs:.122,cup:.097,camera:.148,toy:.138,watch:.14,scarf:.18,paper:.186,book:.168,pipe:.11,candle:.074};
+function propRadius(prop,n){return Math.min(footprint[prop.name],n>1?.096:.18)}
+function canPlace(prop,x,z,list){
+ const r=propRadius(prop,list.length);
+ return Math.abs(x)+r<=.227&&Math.abs(z)+r<=.211&&list.every(o=>o===prop||Math.hypot(o.x-x,o.z-z)>=r+propRadius(o,list.length)+.004)
+}
+function placeProp(list,prop,x,z){
+ const r=propRadius(prop,list.length);
+ x=clamp(x,r-.226,.226-r);z=clamp(z,r-.21,.21-r);
+ if(!canPlace(prop,x,z,list))return false;
+ prop.x=x;prop.z=z;return true
+}
+function settle(list){
+ if(list.every(o=>canPlace(o,o.x,o.z,list)))return;
+ // Two across in the back, then one or two in front.
+ let pair=list.length===2;
+ let slots=list.length===1?[[0,0]]:pair?[[-.113,-.041],[.112,.043]]:[[-.112,-.1],[.112,-.1],[list.length===3?0:-.112,.103],[.112,.103]];
+ // Preserve a hand-placed composition if a free spot is available.
+ let last=list.at(-1);
+ if(list.slice(0,-1).every(o=>canPlace(o,o.x,o.z,list.slice(0,-1)))&&
+    list.length>2&&slots.some(([x,z])=>placeProp(list,last,x,z)))return;
+ list.forEach((o,i)=>{[o.x,o.z]=slots[i]})
+}
+

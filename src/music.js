@@ -3,7 +3,7 @@ const sound=(()=>{
  let ac,master,noise,echo,buses=[],last='',note=0,foot=0,melody=0,bird=0;
  function unlock(){
   if(quiet||!window.AudioContext)return;
-  if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
+  if(ac){master.gain.value=.42;if(ac.state==='suspended')ac.resume().catch(()=>{});return}
   try{
    ac=new AudioContext();master=ac.createGain();master.gain.value=.42;master.connect(ac.destination);
    echo=ac.createDelay();echo.delayTime.value=.27;let feedback=ac.createGain();feedback.gain.value=.21;echo.connect(feedback);feedback.connect(echo);feedback.connect(master);
@@ -11,7 +11,7 @@ const sound=(()=>{
   }catch{ac=null}
  }
  function beep(f,d,v=0.2,start=0,kind='sine',end=1,at=.015){
-  if(!ac||quiet||!noise)return;
+  if(!ac||quiet||!noise)return;master.gain.value=.42;
   let a=ac.currentTime+start,g=ac.createGain(),n;
   if(kind==='air'){n=ac.createBufferSource();n.buffer=noise;n.loop=true;let b=ac.createBiquadFilter();b.type='bandpass';b.frequency.setValueAtTime(f,a);b.frequency.exponentialRampToValueAtTime(f*end,a+d);b.Q.value=1.6;n.connect(b);b.connect(g)}
   else{n=ac.createOscillator();n.type=kind;n.frequency.setValueAtTime(f,a);n.frequency.exponentialRampToValueAtTime(f*end,a+d);n.connect(g)}
@@ -25,18 +25,18 @@ const sound=(()=>{
   if(k==='wood'){beep(195,.22,.27,0,'triangle',.68);beep(520,.17,.48,0,'air',.55);beep(315,.27,.13,.08,'sine',.78)}
   if(k==='whistle'){for(let f of [415,622])beep(f,1.67,.06,.05,'triangle',.975,.25);beep(840,2,.22,0,'air',.8,.23)}
  }
- function hush(){for(let b of buses){try{b.stop()}catch{}}last='';melody=1;note=0;foot=.25;bird=0}
+ function hush(){if(master)master.gain.value=0;for(let b of buses){try{b.stop()}catch{}}last='';melody=1;note=0;foot=.25;bird=0}
  function tick(dt){
   if(!ac||quiet)return;
   let train=mode==='train',a=train?route[rt.i].art:'room',r=train&&rail.phase==='rail',walk=train&&rail.moving,night=train?['cafe','rhone','night'].includes(a):hs.i===3||(!hs.chores.includes(0)&&hs.i===0);
-  let area=r?'rails':a+(train?rail.phase:hs.i);
+  let area=r?'rails':a+(train?rail.phase:hs.i===5?'studio'+hs.studio.weather:hs.i);
   if(last!==area){last=area;note=0;melody=.55;foot=.1;bird=.2;if(r)play('whistle')}
   if((foot-=dt)<0){
    if(r){beep(90,.19,.31,0,'triangle',.64);beep(640,.143,.55,0,'air',.48);beep(465,.19,.41,.116,'air',.52);foot=.39}
    else if(walk||train&&rail.phase==='museum'&&rail.time<4||!train&&hs.i===2&&note<2){beep(205,.21,.16,0,'triangle',.45);beep(555,.29,.6,.03,'air',.54);foot=.52}
   }
   if((bird-=dt)<0){
-   let wet=a==='hague'||a==='rhone'||!train&&hs.i===5&&hs.studio.weather===1;
+   let wet=a==='hague'||a==='rhone'||!train&&hs.i===5&&hs.studio.weather===2;
    if(wet||r){beep(wet?880:330,3.8,.17,0,'air',.38,.72);beep(wet?1700:730,2.4,.068,.68,'air',.76,.78)}
    else if(a==='potatoes'){beep(340,.3,.075);beep(220,.07,.09,.41,'air')}
    else if(a==='paris'){beep(265,.64,.032,0,'triangle',.61);beep(310,.3,.02,.63,'sine',1.07)}

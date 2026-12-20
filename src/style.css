@@ -139,3 +139,48 @@ dialog .chrono{display:grid;gap:5px;margin:12px 0}
 .selectlist .choice{flex-shrink:0}
 @media(max-width:700px),(max-height:540px){.selectlist{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin}}
 
+
+.pin.draggable{outline-offset:4px}
+.palette .row{max-width:98vw}
+.palette .selectlist{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin;overscroll-behavior-x:contain;touch-action:pan-x}
+.palette .selectlist button{flex-shrink:0}
+@media(max-width:680px) and (orientation:portrait){
+  .palette .row:last-child button{padding:5px 8px;font-size:12px;gap:4px}
+  .palette .selectlist{max-width:96vw;padding:1px 4px 2px}
+  .palette .row:last-child button svg{width:17px}
+  .rail-meter{top:clamp(122px,15vh,144px)}
+  .dock .row:not(.compact) button{padding:7px 11px}
+  .row.compact button[data-hold]{padding:6px 9px;font-size:12px}
+  .row.compact{gap:4px}
+}
+@media(max-width:374px) and (orientation:portrait){
+  .palette .row:last-child button svg,.dock .row.compact .act svg,.dock .row:not(.compact) button:not(.icon) svg{display:none}
+  .dock .row.compact button[data-hold]{min-width:44px}
+  .dock .row.compact{flex-wrap:nowrap}
+  .heading h2{font-size:20px}
+  .finale button{padding:5px 8px;font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .palette>small{display:none}
+  .palette{align-items:center;width:100%;padding:4px 8px max(4px,env(safe-area-inset-bottom))}
+  .palette .row button{min-height:44px}
+  .palette .selectlist{max-width:96vw;scrollbar-width:none}
+  .heading>*{max-width:calc(100% - 306px)}
+  .finale h2{font-size:23px}
+}
+@media(max-height:440px) and (max-width:640px){
+  .rail-meter{bottom:63px;min-height:24px;font-size:10px}
+  .heading h2{font-size:16px}
+}
+@media(max-width:390px) and (max-height:680px){
+  #note{top:27%}
+}
+
+
+#png{display:inline-flex;align-items:center;gap:9px;text-decoration:none;min-height:44px;border-radius:30px;border:1px solid #ffedbd}
+#png svg{width:21px;height:21px}
+#png:focus-visible{outline:3px solid white;outline-offset:3px}
+#proof{-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default;display:block}
+#dialog .print{display:block}
+#dialog #proof{width:auto;max-width:100%;margin:0 auto 12px}
+

@@ -17,10 +17,10 @@ function readStudio(T,bin){
 }
 const atelier=(()=>{
  const T=THREE;
- let gpu,canvas,models,cam,world,target,lights,renderQuad,flat,post,trs,flowers,objects3,boxes,ready=false;
+ let gpu,canvas,models,cam,world,target,renderQuad,flat,post,trs,flowers,objects3,ready=false,floralKey;
  const texes={},base=new T.BoxGeometry(1,1,1).toNonIndexed(),paintings={},cast=[];
  const palette={pale:0x729bac,floor:0xcd6334,navy:0x153758,trim:0x286696,gold:0xe49c2e,bone:0xffdd8c,brick:0xa44428};
- const U={sun:{value:.5},flame:{value:0},tint:{value:new T.Vector3(1,1,1)},lamp:{value:new T.Vector3()},t:{value:0},brush:{value:0},shade:{value:0},fibres:{value:null},wallTint:{value:new T.Vector3(1,1,1)}};
+ const U={weather:{value:0},sun:{value:.5},flame:{value:0},tint:{value:new T.Vector3(1,1,1)},lamp:{value:new T.Vector3()},t:{value:0},brush:{value:0},shade:{value:0},fibres:{value:null},wallTint:{value:new T.Vector3(1,1,1)}};
  const vertex=`attribute vec3 color;
  varying vec3 P,N,C,L;varying vec2 st;
  uniform vec3 ink;
@@ -30,13 +30,34 @@ const atelier=(()=>{
   gl_Position=projectionMatrix*viewMatrix*p;
  }`;
  const frag=`varying vec3 P,N,C,L; varying vec2 st;
- uniform float t,sun,flame,brush,shade,kind;
+ uniform float weather,t,sun,flame,brush,shade,kind;
  uniform sampler2D fibres,photo;uniform vec3 tint,lamp,wallTint;
  void main(){
    vec3 n=normalize(N);if(dot(n,cameraPosition-P)<0.)n=-n;
    vec3 color=C;
    if(kind>0.5&&kind<1.5)color=texture2D(photo,st).rgb;
-   if(kind>1.5&&kind<2.5){gl_FragColor=vec4(texture2D(photo,st).rgb*mix(vec3(.32,.47,.63),vec3(1.15),sun),1.);return;}
+   if(kind>1.5&&kind<2.5){
+     vec2 uv=vec2(.5+(st.x-.5)*(weather>0.? .59:1.),st.y);
+     vec3 yard=texture2D(photo,uv).rgb*mix(vec3(.32,.47,.63),vec3(1.15),sun);
+     if(weather>0.){
+       bool rain=weather==2.;
+       vec2 p=rain?st*vec2(55.,9.):st*vec2(11.,16.);
+       if(rain)p.x-=st.y*13.;
+       p.y+=rain?t*5.2:weather==3.?t*1.2:0.;
+       vec2 cell=floor(p);
+       vec2 n=fract(sin(vec2(dot(cell,vec2(51.5,13.9)),dot(cell,vec2(19.3,49.5))))*4313.75);
+       vec2 d=fract(p)-.15-n*.7;
+       if(rain){
+         yard=mix(yard,vec3(.16,.43,.70),.44)+.38*(1.-smoothstep(.03,.084,length(d*vec2(1.,.24))))*n.y;
+       }else if(weather==1.){
+         yard+=vec3(1.,.83,.49)*smoothstep(.64,1.,n.x)*(.75+.25*sin(t*1.9+cell.y))*exp(-28.*length(d));
+       }else{
+         d.x+=.1*cos(t+cell.y);
+         yard=mix(yard,vec3(1.,.84,.72),smoothstep(.34,.5,n.x)*(1.-smoothstep(.06,.095,length(d*vec2(1.,.6)))));
+       }
+     }
+     gl_FragColor=vec4(yard,1.);return;
+   }
    if(kind>2.5&&kind<3.5)color*=wallTint;
    vec3 a=abs(n);vec2 uv=a.x>.68?P.zy:(a.y>.68?P.xz:P.xy);
    vec2 grainUV=uv;
@@ -119,7 +140,7 @@ const atelier=(()=>{
  function paint(k){if(k?.isTexture)return k;if(!texes[k]){let t=new T.Texture(art[k]);t.needsUpdate=true;texes[k]=t}return texes[k]}
  let materials={};
  function mat(c=0,k=0,im=null){
-  let id=[c,k,im].join('-');if(!materials[id]){
+  let id=[c,k,im?.isTexture?im.uuid:im].join('-');if(!materials[id]){
    materials[id]=new T.ShaderMaterial({uniforms:{...U,kind:{value:k},ink:{value:new T.Color(c)},photo:{value:im?paint(im):null}},side:T.DoubleSide,vertexShader:vertex,fragmentShader:frag});materials[id].defaultAttributeValues.color=[0,0,0]
   }
   return materials[id]
@@ -240,26 +261,27 @@ const atelier=(()=>{
  }
  function makeNook(){
   const nook=node(world),rand=seed(43);
-  box(nook,0x509da0,0,1.44,-.666,6,4,.08,3);
-  box(nook,0xa64922,0,0,0,6,.008,6,4);
+  box(nook,0x509da0,0,1.44,-.666,18,7,.08,3);
+  box(nook,0xa64922,0,0,0,18,.008,10,4);
   for(let i=-4;i<=4;i++)for(let j=-2;j<7;j++){
    box(nook,[0xca622d,0xcf7043,0xc15a33,0xe57639][Math.floor(rand()*4)],i*.423,.004,.222+j*.403,.419,.006,.397,4)
   }
-  box(nook,0x265876,0,.065,-.607,6,.125,.066);
+  box(nook,0x265876,0,.065,-.607,18,.125,.066);
   box(nook,0x45907f,1.08,1.348,-.615,.865,2.68,.057);
   for(let a of [.63,1.13,1.53])box(nook,0x1d7566,a,1.35,-.556,.052,2.68,.085);
-  let scene=rect(nook,'hill',-.978,1.386,-.615,.97,1.52,0,2);
-  for(let x of [-1.46,-.972,-.489])box(nook,0x236044,x,1.386,-.588,.058,1.59,.08);
-  for(let y of [.639,1.42,2.106])box(nook,0x3d774c,-.978,y,-.58,1,.056,.079);
-  box(nook,0xe2ad58,-.978,.612,-.53,1.12,.046,.148);
+  let windowFrame=node(nook);
+  let scene=rect(windowFrame,'hill',-.978,1.386,-.615,.97,1.52,0,2);
+  for(let x of [-1.46,-.972,-.489])box(windowFrame,0x236044,x,1.386,-.588,.058,1.59,.08);
+  for(let y of [.639,1.42,2.106])box(windowFrame,0x3d774c,-.978,y,-.58,1,.056,.079);
+  box(windowFrame,0xe2ad58,-.978,.612,-.53,1.12,.046,.148);
   let chairs=['rush','guest','blue'].map(k=>seat(nook,k,0,0,0,0));
   let studioItems=node(nook,0,.496,0);
-  return {nook,chairs,studioItems,scene}
+  return {nook,chairs,studioItems,scene,windowFrame}
  }
  function makeStill(){
   let still=node(world);
-  box(still,0xffdc62,0,1.5,-.61,6,5,.09,3);
-  box(still,0xd4932a,0,-.06,0,6,.12,5,4);
+  box(still,0xffdc62,0,1.5,-.61,14,6,.09,3);
+  box(still,0xd4932a,0,-.06,0,14,.12,6,4);
   let jug=node(still);return {still,jug}
  }
  function init(){
@@ -275,6 +297,27 @@ const atelier=(()=>{
   renderQuad=new T.Mesh(new T.PlaneGeometry(2,2),post);renderQuad.frustumCulled=false;flat=new T.Camera();
   trs={...architecture(),...makeNook(),...makeStill()};ready=true
  }
+ // The left easel retains the player's actual bouquet across chapters and reloads.
+ function paintFlowers(){
+  const stamp=JSON.stringify([hs.flowers,hs.backdrop]);
+  if(stamp===floralKey)return;
+  let b=trs;
+  b.room.visible=false;b.still.visible=true;
+  const snapshot=draw({yaw:0,zoom:0,rise:0,backdrop:hs.backdrop||0,pigment:1},900,1100,true,1);
+  art.bouquet??=surface(900,1100);
+  art.bouquet.getContext('2d').drawImage(snapshot,0,0);
+  paint('bouquet').needsUpdate=true;
+  b.room.visible=true;b.still.visible=false;floralKey=stamp
+ }
+ function easels(b){
+   paintFlowers();
+   const imgs=[['bouquet','artist'],['wheat','sower'],['night','rhone']][hs.pair];
+   for(let j=0;j<2;j++){
+    let im=art[imgs[j]],scale=Math.min(.858/im.width,.709/im.height);
+    const q=b.cards[j];q.material=mat(0,1,imgs[j]);
+    q.scale.set(im.width*scale,im.height*scale,1)
+   }
+ }
  function sync(){
   let a=hs.studio,b=trs;
   b.room.visible=[0,2].includes(hs.i);
@@ -289,19 +332,21 @@ const atelier=(()=>{
   b.chair.position.x=hs.i===2?1.88:hs.chores.includes(3)?-.22:-1.18;
   b.chair.position.z=hs.i===2?.91:hs.chores.includes(3)?-.68:.28;
   b.chair.rotation.y=hs.chores.includes(3)?.39:1.5;
-  for(let j=0;j<2;j++)b.cards[j].material=mat(0,1,[['sunflowers','artist'],['wheat','sower'],['night','rhone']][hs.pair][j]);
+
   if(hs.i===1||hs.i===2){flowers=bouquet(b.jug,hs.flowers);bouquet(b.bowl,hs.flowers);b.bowl.scale.setScalar(.65)}
+  if(hs.i===2)easels(b);
   b.studioItems.clear();objects3=[];
   let kind=hs.i===3?1:hs.i===4?0:a.chair;
   b.chairs.forEach((c,j)=>c.visible=kind===j);
   let items=hs.i===3?(hs.choice===2?[]:[{name:'book',x:-.072,z:.002,a:-.25},{name:'candle',x:.116,z:-.013,a:0}]):hs.i===4?[{name:'pipe',x:-.035,z:0,a:-.36}]:a.items;
   for(let q of items){
-   const ob=modelObj(b.studioItems,q.name,q.x,.002,q.z,q.a);
+   const scale=hs.i===5?propRadius(q,items.length)/footprint[q.name]:1;
+   const ob=modelObj(b.studioItems,q.name,q.x,.002,q.z,q.a,scale);
    objects3.push(ob);
-   shadow(b.studioItems,q.x,.001,q.z,.318,.233,.71);
+   shadow(b.studioItems,q.x,.001,q.z,.318*scale,.233*scale,.71);
   }
   if(hs.i===3&&hs.choice!==2)modelObj(b.studioItems,'book',-.086,.059,.007,.085,.88);
-  b.scene.material=mat(0,2,['hill','night','wheat','almond'][a.weather]);
+  b.scene.material=mat(0,2,['hill','night','wheat','almond'][hs.i===5?a.weather:hs.i===3?1:0]);
  }
  function project(x,y,z,w=W,h=H){let p=new T.Vector3(x,y,z).project(cam);return [(p.x+1)*.5*w,(1-p.y)*.5*h]}
  function position(m,dx=0,dy=0,dz=0){let v=m.localToWorld(new T.Vector3(dx,dy,dz));return project(v.x,v.y,v.z)}
@@ -316,10 +361,11 @@ const atelier=(()=>{
   if(hs.i===2)return trs.cards.map(m=>position(m));
   return objects3.map(m=>position(m,0,.052,0))
  }
- function draw(s,w,h,out=false){
-  let i=hs.i,b=trs,a=hs.studio,asp=w/h,portrait=asp<.85,small=!out&&H<490,day=a.light,st=i===5;
+ function draw(s,w,h,out=false,i=hs.i){
+  let b=trs,a=hs.studio,asp=w/h,portrait=asp<.85,small=!out&&H<490,day=a.light,st=i===5;
   if(canvas.width!==w||canvas.height!==h){gpu.setSize(w,h,false);target.setSize(w,h);post.uniforms.res.value.set(w,h)}
-  U.t.value=clock;U.brush.value=out?1:s.pigment;U.shade.value=+(b.nook.visible);
+  U.t.value=reduced?0:clock;U.weather.value=st?a.weather:0;
+  b.windowFrame.position.x=st?.247:0;U.brush.value=out?1:s.pigment;U.shade.value=+(b.nook.visible);
   U.wallTint.value.set(1,1,1);U.tint.value.set(1,1,1);
   U.flame.value=0;U.sun.value=1;
   cam.aspect=asp;cam.clearViewOffset();
@@ -341,10 +387,10 @@ const atelier=(()=>{
     U.wallTint.value.set(...[[.98,1.04,1.24],[.32,.79,2.82],[.48,.53,2.42]][s.backdrop]);
     camera([dr*.65,.83+hi,2.29-s.zoom],[0,.58,0],out?40:portrait?61:43,out?0:small?.055:.04)
    }else{
-    let angle=i===3?.53:i===4?-.49:a.yaw;angle+=st?0:dr*.47;
-    let radius=out?1.99:portrait?2.20:1.95;radius-=s.zoom*.46;
-    let offset=out?0:st?(small?.115:portrait?.083:.08):(portrait?.005:.044);
-    let mid=.571;camera([Math.sin(angle)*radius,1.087+hi,Math.cos(angle)*radius],[0,mid,0],out?39.5:portrait?61:st?50:46,offset);
+    let angle=i===3?.53:i===4?-.49:a.yaw;angle+=st?0:dr*.42;
+    let radius=out?2.09:portrait?2.20:1.95;radius-=s.zoom*.46;
+    let offset=out?0:st?(small?.114:portrait?.083:.078):(portrait?.005:.022);
+    let mid=.571;camera([Math.sin(angle)*radius,(st?1.39:1.14)+hi,Math.cos(angle)*radius],[out&&st?-.045:0,mid,0],out?39.5:portrait?61:st?(small?57:51):48,offset);
     if(i===3){
      U.wallTint.value.set(.76,1.1,.56);U.sun.value=.27;
      U.flame.value=hs.choice===2?.09:1.01;U.lamp.value.set(.12,.93,-.01);U.tint.value.set(1.25,1.1,.71)
@@ -352,8 +398,10 @@ const atelier=(()=>{
     if(i===4){U.tint.value.set(1.26,1.13,.88);U.wallTint.value.set(1.42,1.11,1.27)}
     if(st){
      U.wallTint.value.set(...[[.84,1.21,1.15],[2.53,1.29,.55],[1.94,.63,.48],[.67,.86,1.4]][a.wall]);
-     U.sun.value=[1,.82,.21][day]*(a.weather===2?.69:1);
+     U.sun.value=[1,.82,.21][day]*[1,.52,.69,1][a.weather];
      U.tint.value.set(...[[1.20,1.15,.99],[1.38,1.01,.68],[.74,.77,1.33]][day]);
+     if(a.weather===1)U.tint.value.multiply(new T.Vector3(.68,.85,1.23));
+     if(a.weather===3)U.tint.value.multiply(new T.Vector3(1.08,.92,1.12));
      U.flame.value=day===2?1:.13;U.lamp.value.set(-.526,1.29,.3);
      let c=a.items.find(x=>x.name==='candle');if(c){U.flame.value+=.48;U.lamp.value.set(c.x,.88,c.z)}
     }

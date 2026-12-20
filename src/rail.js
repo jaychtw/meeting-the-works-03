@@ -12,10 +12,11 @@ function makeRelief(){
  'if(artId==7.){vec2 d=q-vec2(.498,.613);float l=length(d);float a=.026*sin(t*.54+l*18.)*air*exp(-l*2.3);q+=vec2(d.y,-d.x)*a;}'+
  'if(artId==9.||artId==0.){float a=sin(q.y*310.+t*2.+sin(q.x*32.+q.y*71.))*cos(167.*q.y-t*1.5);float surf=artId==0.?smoothstep(.31,.42,q.y)*(1.-smoothstep(.32,.61,q.y))*.25:floorW;q+=vec2(a*.004,cos(q.x*28.+q.y*62.+t)*.0018)*surf;}'+
  'if(artId==6.||artId==8.||artId==2.)q.x+=floorW*.0033*sin(q.x*14.+t*2.5+q.y*28.);'+
- 'vec2 b=clamp(q,.001,.999);float e=length(q-b);b-=sign(q-b)*pow(abs(q-b),vec2(.85))*.17;b=clamp(b,.002,.998);vec3 col=texture2D(pic,b).rgb;'+
+ 'if(artId==7.)q=.5+(q-.5)*.94;vec2 b=clamp(q,.001,.999);float e=length(q-b);b-=sign(q-b)*pow(abs(q-b),vec2(.85))*.17;b=clamp(b,.002,.998);vec3 col=texture2D(pic,b).rgb;'+
+ 'if(artId==4.&&e>.0){vec2 g=vec2(.019+abs(sin(q.y*3.+e*2.))*.023,.31+abs(sin(q.y*.83+e*.14))*.26);vec3 paint=texture2D(pic,g).rgb;float grain=texture2D(pic,fract(q*vec2(1.5,1.2))).g;col=mix(col,paint*.74+vec3(.195,.174,.102)+(grain-.45)*.099,smoothstep(.0,.073,e));}'+
  'vec3 n=texture2D(pic,b+extent*vec2(.64,-.91)).rgb;vec3 s=texture2D(pic,b-extent*vec2(.64,-.91)).rgb;float r=dot(n-s,vec3(.28,.57,.15));col=col*(1.+r*(.22+power*.52));float light=dot(col,vec3(.29,.53,.18));col=mix(vec3(light),col,.87+power*.3);'+
  'if(artId==1.)col*=1.23+.047*sin(7.*t)+.038*sin(15.*t);if(artId==9.||artId==7.||artId==5.)col+=max(col-.64,vec3(0.))*(.27+.19*sin(t*2.+b.x*183.));'+
- 'col*=1.-smoothstep(0.,.24,e)*.49;gl_FragColor=vec4(col,1.);}'});
+ 'col*=1.-smoothstep(0.,.29,e)*(artId==4.?.19:.47);gl_FragColor=vec4(col,1.);}'});
  let plane=new T.Mesh(new T.PlaneGeometry(2.38,2.38,14,48),m);plane.frustumCulled=false;
  let cam=new T.Camera(),last;
  return (f,i,d,x,focus,tm,power)=>{
@@ -23,11 +24,11 @@ function makeRelief(){
   let cw=Math.round(W*D*.95),ch=Math.round(H*D*.95);
   if(renderer.domElement.width!==cw||renderer.domElement.height!==ch)renderer.setSize(cw,ch,false);
   if(last!==im){U.pic.value?.dispose();let tex=new T.Texture(im);tex.needsUpdate=true;U.pic.value=tex;last=im}
-  let v=.93-.095*d,fit=Math.pow(aspect,aspect>1?(aspect>1.7?.64:.25):(aspect<.64?.31:.12));
+  let v=(i===7?.893:.956)-.175*d,fit=Math.pow(aspect,aspect>1?(i===4?.79:i===5?.48:i===7?.08:aspect>1.7?.42:.27):.12);
   let sy=fit/Math.max(1,aspect)*v,sx=sy*aspect;
   let h=[.57,.54,.5,.54,.55,.46,.49,.43,.54,.55][i];
   U.extent.value.set(1/im.width,1/im.height);U.view.value.set(sx,sy);U.power.value=power;U.step.value=d;U.pan.value=x;U.time.value=tm;U.artId.value=i;U.horizon.value=h;
-  U.look.value=clamp(([.47,.52,.53,.57,.54,.54,.49,.56,.48,.51][i]-.5),Math.min(0,(sy-1)/2),Math.max(0,(1-sy)/2));
+  U.look.value=clamp(([.47,.52,.53,.57,.48+.09*d,.47+.17*d,.49,.56,.48,.51][i]-.5),Math.min(0,(sy-1)/2),Math.max(0,(1-sy)/2));
   renderer.render(plane,cam);ctx.drawImage(renderer.domElement,0,0,W,H)
  }
 }
@@ -69,12 +70,12 @@ function brushItem(g,type,x,y,r=1){
 }
 const rail=(()=>{
  const g=ctx;
- let phase,tm=0,auto=false,moving=false,fx=0,guide=false,flight=0,prev,blur=0,show=0,wind=0,scenery=[],relief,frameTime=0,shade=0,oldD=0;
+ let phase,tm=0,auto=false,moving=false,fx=0,guide=false,flight=0,prev,wind=0,scenery=[],relief,frameTime=0,oldD=0;
  const f=()=>route[rt.i],caught=()=>rt.found.includes(rt.i),aligned=()=>rt.framed.includes(rt.i);
  const introScene=i=>route[i].rail?'rail':'step';
- function start(){auto=false;guide=false;relief??=makeRelief();go(rt.finished?'museum':rt.ending?'river':rt.d>0?'walk':introScene(rt.i));if(rt.finished)tm=6}
+ function start(){auto=false;guide=false;prev=null;relief??=makeRelief();go(rt.finished?'museum':rt.ending?'river':rt.d>0?'walk':introScene(rt.i));if(rt.finished)tm=6}
  function go(p){
-   phase=p;tm=0;fx=0;show=0;blur=0;flight=0;frameTime=0;moving=false;guide=false;wind=0;
+   phase=p;tm=0;fx=0;flight=0;frameTime=0;moving=false;guide=false;wind=0;
    if(!rt.seen.includes(rt.i))rt.seen.push(rt.i);
    if(p==='walk'){scenery=plants(rt.i);if(!rt.d)rt.d=.002}
    clearToast();layout();save()
@@ -95,7 +96,7 @@ const rail=(()=>{
    ui(phase==='river'?'<div class="dock">'+btn('see',L('Look into the water','望向水面'),'eye','act')+'</div>':'');return
   }
   if(phase==='museum'){
-   ui('<div class="finale" id="closing">'+line('1853　·　1890')+'<h2>'+L('Vincent van Gogh','文森・梵谷')+'</h2><p>'+L('“The sight of the stars always makes me dream.”','「每當仰望群星，我總會做起夢來。」')+' <small>— '+L('To Theo, 1888','致西奧，1888')+'</small></p><div class="row">'+btn('index',L('Journal','手札'),'book','pill')+btn('souvenir',L('Keep the journey','收藏旅程'),'save','act')+small('again',L('Replay','重玩'),'retry')+small('chair',L('The Other Chair','對面的椅子'),'next')+'</div></div>');return
+   ui('<div class="finale" id="closing">'+line('1853　·　1890')+'<h2>'+L('Vincent van Gogh','文森・梵谷')+'</h2><p>'+L('“The sight of the stars always makes me dream.”','「每當仰望群星，我總會做起夢來。」')+' <small>— '+L('To Theo, July 1888','致西奧，1888 年 7 月')+'</small></p><div class="row">'+btn('index',L('Journal','手札'),'book','pill')+btn('souvenir',L('Keep the journey','收藏旅程'),'save','act')+small('again',L('Replay','重玩'),'retry')+small('chair',L('The Other Chair','對面的椅子'),'next')+'</div></div>');return
   }
   if(!caught())$('pins').innerHTML=pin('find',-100,-100,T(e.item),'<span></span>','relic');
   ui(heading+'<div id="sight" class="stagehint" hidden></div><div class="rail-meter">'+icon('star')+rt.found.length+'/10　'+icon('frame')+rt.framed.length+'/10</div><div class="dock"><div class="caption" id="cue"></div><div class="row compact">'+
@@ -118,13 +119,13 @@ const rail=(()=>{
    rt.found.push(rt.i);flight=1;sound.play('find');layout();save();toast(T(f().note),5.8)
   }
   if(a==='auto'){auto=!auto;guide=false;layout()}
-  if(a==='focus'){guide=true;auto=false;show=0;layout()}
+  if(a==='focus'){guide=true;auto=false;layout()}
  }
  function journal(){
   modal('index',L('Field journal','旅行手札'),'<p class="fine">'+L('Select a place to travel. Open a framed work to read the note you found. The unsigned fragments are original fiction.','選擇地點即可旅行。開啟已取景的畫作可讀取找到的手札。未署名的片段皆為本作虛構。')+'</p><div class="chrono">'+route.map((e,i)=>'<div class="row" style="margin:0;flex-wrap:nowrap"><button style="flex:1" aria-current="'+(rt.i===i)+'" data-do="ride-'+i+'"><img src="'+tex(e.art)+'" alt=""><span><small>'+T(e.place)+' · '+e.year+'</small>'+T(e.title)+'</span><i>'+(rt.found.includes(i)?'✦':'')+'</i></button>'+small('view-'+i,T(e.title)+' · '+L('View','欣賞'),rt.framed.includes(i)?'frame':'eye')+'</div>').join('')+'</div><div class="row">'+btn('reflect',L('Walk to the river','走向河岸'),'next','act')+btn('souvenir',L('Keep a print','收藏旅程'),'save','tonal')+'</div>')
  }
- function key(k){if(k==='e'&&phase==='walk')act('find');if(k==='f')act('focus');if(k===' ')act(phase==='river'?'see':phase==='walk'?'auto':phase==='step'||phase==='rail'?'arrive':'');if(k==='arrowup'||k==='w')auto=false}
- function move(v,dx,dy){if(phase==='walk'){guide=false;rt.x=clamp(rt.x-dx*2.8/W,-1,1);rt.d=clamp(rt.d-dy*.48/H,.002,.999)}}
+ function key(k){if(k==='e'&&phase==='walk')act('find');if(k==='f')act('focus');if(k===' ')act(phase==='river'?'see':phase==='walk'?'auto':phase==='step'||phase==='rail'?'arrive':'');}
+ function move(v,dx,dy){if(phase==='walk'){if(guide){guide=false;layout()}rt.x=clamp(rt.x-dx*2.8/W,-1,1);rt.d=clamp(rt.d-dy*.48/H,.002,1)}}
  function up(v,tapped){if(tapped&&phase==='river')act('see')}
  function plants(i){
   const random=seed(8551+i);let list=[];
@@ -176,7 +177,7 @@ const rail=(()=>{
  function walk(dt){
   let e=f(),i=rt.i,k=(...arr)=>arr.some(k=>keys.has(k));
   let dx=(+k('d','arrowright')-k('a','arrowleft')),dy=+k('w','arrowup')-k('s','arrowdown');
-  if(dx||dy){guide=false;if(dy)auto=false}
+  if(dx||dy){let refresh=guide||dy&&auto;guide=false;if(dy)auto=false;if(refresh)layout()}
   let pace=(auto?.052:dy*.119),goal=.5;
   if(guide){pace=clamp((goal-rt.d)*1.9,-.34,.34);rt.x=mix(rt.x,e.aim,1-Math.exp(-dt*5))}
   if(frameTime>0){frameTime-=dt;pace=0}
@@ -203,7 +204,7 @@ const rail=(()=>{
   let py=H*clamp(e.y+(d-.35)*.18,.31,.708)+Math.sin(t*2)*4;
   let p=$('pins').firstChild;
   if(!caught()||flight>0){
-   let jump=1-flight;if(caught()){px=mix(px,W*.08,jump);py=mix(py,H*.91,jump);flight=Math.max(0,flight-dt*1.35)}
+   let jump=1-flight;if(caught()){px=mix(px,isPhone()?W*.4:W*.08,jump);py=mix(py,isPhone()?139:H*.91,jump);flight=reduced?0:Math.max(0,flight-dt*1.35)}
    g.save();g.globalAlpha=(caught()?flight:1)*(.98-.73*fx);
    glow(g,px,py,57,'#ffd668',.83);brushItem(g,e.type,px,py,W<610?.79:.96);g.restore();
    if(p)movePin(p,px,py)
@@ -213,7 +214,7 @@ const rail=(()=>{
   if(target){let tx=W*.5+clamp((e.aim-x)*.32,-.41,.41)*W;
    g.save();g.translate(tx,H*.51);g.rotate(Math.PI/4);g.fillStyle='#ffe290';g.shadowBlur=8;g.shadowColor='#122130';g.fillRect(-6,-6,12,12);g.restore()}
   let msg=fx>.5?L('The whole canvas','完整畫作'):guide?L('Finding the painter’s viewpoint…','尋找畫家的視角…'):target?L('Look '+(x>e.aim?'left':'right')+' to centre the diamond.',(x>e.aim?'向左看':'向右看')+'，讓菱形對準取景框。'):
-  !caught()&&d<.23?L('Touch the '+e.item[0].toLowerCase()+' · E','輕觸'+T(e.item)+' · E'):d>.79?(i===9?L('Walk to the water','走到水邊'):L('Walk through the canvas','穿過畫布的邊緣')):!moving&&d<.36?L('Hold ↑ to walk, or press Play.','按住 ↑ 前行，或按播放。'):'';
+  !caught()&&d<.23?L('Collect · '+T(e.item)+'　 E','收藏 · '+T(e.item)+'　 E'):d>.79?(i===9?L('Walk to the water','走到水邊'):L('Walk through the canvas','穿過畫布的邊緣')):!moving&&d<.36?L('Hold ↑ to walk, or press Play.','按住 ↑ 前行，或按播放。'):'';
   if($('cue').textContent!==msg)$('cue').textContent=msg;
   $('progress').style.width=((rt.i+d)*10)+'%'
  }
@@ -241,9 +242,37 @@ const rail=(()=>{
   let from=art[prev||(rt.i?route[rt.i-1].art:'hague')];
   let destScene=windowed?[art.hague,art.hague,art.paris,art.house,null,null,art.wheat,null,art.hill][rt.i]:art[dest];
   g.save();
-  cover(g,from,0,0,W,H,.26+w*.66,.48,1+w*.52);
-  g.globalAlpha=smooth(.08,.65,v);
-  cover(g,destScene,0,0,W,H,1-w,.52,1+(1-w)*.37);
+  // Walk through the vanishing point. The advancing edge is built of
+  // short overlapping bristle marks, anchored to the preceding canvas.
+  if(!windowed&&!reduced){
+   let u=smooth(.05,.93,w);
+   let focus=({4:[.48,.62],5:[.49,.4],7:[.58,.42],9:[.57,.54]})[rt.i]||[.5,.5];
+   const x=focus[0]*W,y=focus[1]*H,r=Math.hypot(W,H)*.78*u;
+   cover(g,from,0,0,W,H,focus[0],focus[1],1.19+w*w*1.64);
+   if(r>0){
+    g.save();g.beginPath();
+    for(let i=0;i<220;i++){
+     const a=i/220*tau,dist=r*(1+.024*Math.sin(31*a)+.07*Math.cos(5*a+2*w)+.04*Math.sin(8*a+w));
+     g.lineTo(x+Math.cos(a)*dist,y+Math.sin(a)*dist*.95)
+    }
+    g.closePath();g.clip();
+    cover(g,destScene,0,0,W,H,.5,.5,1.15-.15*u);g.restore();
+    g.lineCap='round';const random=seed(52+rt.i);
+    for(let j=0;j<460;j++){
+     const a=random()*tau,d=r*(.963+random()*.14+.065*Math.cos(a*5+2*w)+.041*Math.sin(8*a+w));
+     const len=.02+random()*.074;
+     g.strokeStyle=['#fff5cc','#ffbd36','#2168a6','#1a3f59','#ffde7f'][j%5];
+     g.globalAlpha=Math.sin(Math.PI*u)*random()*.83;
+     g.lineWidth=1+random()*Math.min(W,H)*.008;
+     g.beginPath();g.moveTo(x+d*Math.cos(a),y+.95*d*Math.sin(a));
+     g.quadraticCurveTo(x+d*Math.cos(a+len),y+.95*d*Math.sin(a+len),x+d*1.02*Math.cos(a+2*len),y+.95*d*1.02*Math.sin(a+2*len));g.stroke()
+    }
+   }
+  }else{
+   cover(g,from,0,0,W,H,.26+w*.66,.48,1+w*.52);
+   g.globalAlpha=smooth(.08,.65,v);
+   cover(g,destScene,0,0,W,H,1-w,.52,1+(1-w)*.37);
+  }
   g.globalAlpha=1;
   if(windowed){
    g.save();g.globalAlpha=(1-smooth(.72,.94,v))*(reduced?0:1);
@@ -283,7 +312,24 @@ const rail=(()=>{
     if(w>W*.79){h*=W*.79/w;w=W*.79}
     g.save();g.globalAlpha=reveal;
     let im=art.hat;
-    g.drawImage(im,(W-w)*.5,(H-h)*.5,w,h);
+    // A stationary painted self-portrait meets the receding water on the bank.
+    const left=(W-w)*.5,top=(H-h)*.5;
+    glow(g,W*.5,H*.48,h*.74,'#ffe199',.28);
+    g.shadowColor='#061927ca';g.shadowBlur=44;
+    g.drawImage(im,left,top,w,h);
+    g.shadowBlur=0;
+    if(!reduced&&reveal<.995){
+     g.globalAlpha=Math.sin(Math.PI*reveal)*.79;
+     const r=seed(73);
+     for(let j=0;j<500;j++){
+      const y0=r(),x0=r(),dw=w*(.025+r()*.17),dh=h*(.002+.008*r());
+      const delta=1-smooth(.0,.78,reveal);
+      if(Math.abs(y0-.5)<reveal*.43)continue;
+      const xx=left+x0*w+delta*w*.076*Math.sin(y0*49+t*1.61),yy=top+y0*h;
+      g.fillStyle=['#152a46','#223e5c','#255576','#c99c4e','#d6b56b','#294662'][j%6];
+      g.fillRect(xx-dw*.5,yy,dw,dh)
+     }
+    }
     g.restore();
     g.save();g.strokeStyle='#fdd88e';g.globalAlpha=reveal;
     for(let j=0;j<12;j++){g.globalAlpha=(1-reveal)*.72;g.lineWidth=1.6;g.beginPath();g.ellipse(W*.5,H*.54,w*(.08+j*.062+reveal*.2),h*(.025+j*.048),0,0,tau);g.stroke()}
@@ -291,9 +337,9 @@ const rail=(()=>{
    }
    if(phase==='reveal'&&tm>(reduced?1.8:6)){rt.finished=true;go('museum')}
   }else {
-   let v=smooth(.08,reduced?.45:3.6,tm),k=mix(1.03,.45,v),y=mix(.5,.367,v);
+   let v=smooth(.08,reduced?.45:3.6,tm),k=mix(1.03,.45,reduced?1:v),y=mix(.5,H<520?.323:.367,reduced?1:v);
    g.fillStyle=grad(g,0,0,0,H,'#453726','#8c7a56','#615547');g.fillRect(0,0,W,H);
-   let floor=H*(1.27-v*.54);
+   let floor=H*(reduced?.73:1.27-v*.54);
    g.fillStyle=grad(g,0,floor,0,H,'#33241c','#936442');g.fillRect(0,floor,W,H-floor);
    g.strokeStyle='#392921';g.lineWidth=6;g.beginPath();g.moveTo(0,floor);g.lineTo(W,floor);g.stroke();
    for(let j=-10;j<=10;j++){g.lineWidth=1;g.beginPath();g.moveTo(W*.5+j*W*.066,floor);g.lineTo(W*.5+j*W*.118,H);g.stroke()}
@@ -305,7 +351,7 @@ const rail=(()=>{
     g.fillStyle='#dbcba2';g.fillRect(x-H*.04,H*(y+k*.5)+22,H*.08,H*.023)
    }
    if($('closing')){$('closing').style.opacity=smooth(.47,.96,v);$('closing').style.visibility=v<.5?'hidden':'visible'}
-   if(v<1){g.globalAlpha=1-smooth(0,.42,v);g.fillStyle='#06182b';g.fillRect(0,0,W,H);contain(g,art.hat,0,(y-k*.36)*H,W,k*H*.72);g.globalAlpha=1}
+   if(v<1&&!reduced){g.globalAlpha=1-smooth(0,.42,v);g.fillStyle='#06182b';g.fillRect(0,0,W,H);contain(g,art.hat,0,(y-k*.36)*H,W,k*H*.72);g.globalAlpha=1}
   }vignette(g,W,H,.38)
  }
  function ticket(){

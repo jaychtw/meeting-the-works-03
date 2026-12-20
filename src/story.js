@@ -1,6 +1,6 @@
 "use strict";
 const house=(()=>{
- let s,selected=-1,t=0,fade=0,flame=0,failed=false,dragPick=false,pane=0,pose=0,reveal=false,changes=0,lastFrame=0,standing=0,lastMade=false;
+ let s,selected=-1,fade=0,failed=false,dragPick=false,pane=0,pose=0,reveal=false,changes=0,lastFrame=0,standing=0;
  const chores=[['Open the shutters','打開百葉窗'],['Smooth the linen','鋪整床單'],['Hang The Sower','掛上《播種者》'],['Pull up a chair','把椅子拉過來']];
  const plants=[['Lemon','檸黃'],['Amber','琥珀'],['Bowed','垂首']];
  const seats=[['Rush','藤編椅'],['Armchair','扶手椅'],['Blue','藍木椅']];
@@ -9,13 +9,13 @@ const house=(()=>{
  const weather=[['Sun','晴天'],['Stars','星夜'],['Rain','雨天'],['Blossoms','花季']];
  const xs=[.004,-.24,.242,-.119,.149,-.377,.39,-.032,.23,-.217,-.026,.16],ys=[.805,.838,.716,1.019,.997,.646,.875,.584,.52,.595,1.135,.859];
  const items=()=>hs.i===1?hs.flowers:hs.studio.items;
- function resetView(){s.yaw=0;s.zoom=0;s.rise=0}
+ function resetView(){s.yaw=0;s.zoom=0;s.rise=0;if(hs.i===5)hs.studio.yaw=-.24}
  function start(){
   try{atelier.init();failed=false;atelier.canvas.hidden=false}catch(e){failed=true;console.error(e);modal('no3d',L('WebGL required','需要 WebGL'),'<p>'+L('Open the game with hardware acceleration enabled in a current browser. Your work is saved.','請在支援硬體加速的瀏覽器開啟遊戲。已保留進度。')+'</p>'+btn('home',L('Both stories','雙篇選單'),'home','act'));return}
   openChapter()
  }
  function openChapter(){
-  let i=hs.i;selected=-1;pane=0;pose=0;reveal=false;standing=0;t=0;lastFrame=0;changes=1;fade=0;
+  let i=hs.i;selected=-1;pane=0;pose=0;reveal=false;standing=0;lastFrame=0;changes=1;fade=0;
   if(i===1&&hs.flowers.length)selected=hs.flowers.length-1;
   if(i===5&&hs.studio.items.length)selected=hs.studio.items.length-1;
   s={open:+hs.chores.includes(0),yaw:0,rise:0,zoom:0,backdrop:hs.backdrop||0,pigment:i===0?.1+hs.chores.length*.213:i===1?.45:.95};
@@ -30,7 +30,7 @@ const house=(()=>{
  }
  function layout(){
   if(failed)return;
-  let i=hs.i,header=bar(T(scenes[i]),'ARLES　·　1888　 /　'+['I','II','III','IV','V','VI'][i]);
+  let i=hs.i,header=bar(T(scenes[i]),L('Arles · 1888','亞爾 · 1888')+'　 /　'+['I','II','III','IV','V','VI'][i]);
   let pins='',caption='',buttons='',alt='';
   if(i===0){
    chores.forEach((p,j)=>{if(!hs.chores.includes(j))pins+=pin('task'+j,-60,-60,T(p),icon('plus'),'task')});
@@ -50,12 +50,12 @@ const house=(()=>{
     buttons=btn('edit',L('Arrange','調整'),'retry','pill')+btn('export',L('Keep painting','收藏畫作'),'save','pill')+btn('go2',L('Welcome him','迎接朋友'),'next','act')
    }
   }else if(i===2){
-   caption=pose?L('I painted the flowers. He painted me painting them.','我畫向日葵。他畫下了畫向日葵的我。'):L('Two brushes at work. Choose a subject for the easels.','兩支畫筆，一間畫室。為我們選個題材。');
+   caption=pose?L('I painted the flowers. He painted me painting them.','我畫向日葵。他畫下了畫向日葵的我。'):L('Choose what to set side by side on the easels.','選一對畫作，放在兩座畫架上對照。');
    if(!pose){
     buttons=[['Sunflowers','向日葵'],['The fields','田野'],['Night','夜色']].map((n,j)=>btn('pair'+j,T(n),'','choice'+(hs.pair===j?' active':''))).join('')+btn('compare',L('Compare','並看'),'eye','act');
-    pins=[0,1].map(i=>pin('compare',-60,-60,i?L('His view','他的眼光'):L('My view','我的眼光'),icon('eye'),'easel')).join('')
+    pins=[0,1].map(i=>pin('compare',-60,-60,i?L('Right easel','右方畫架'):L('Left easel','左方畫架'),icon('eye'),'easel')).join('')
    }else{
-    caption=[caption,L('I followed the hill. He followed a man casting seed.','我描繪山勢。他描繪撒下種子的人。'),L('One of us looked up. One of us looked down.','一個人抬頭，一個人低頭。')][hs.pair];
+    caption=[caption,L('Two fields I painted, a year apart. In one, a hand scatters grain.','相隔一年，我畫了兩片田。其中一片，有人正撒下種子。'),L('I painted the stars twice. Once in the sky, once in the river.','我畫了兩次星星。一次在天上，一次在河裡。')][hs.pair];
     buttons=btn('edit',L('Another subject','再選題材'),'retry','pill')+btn('go3',L('Another morning','又一個清晨'),'next','act')
    }
   }else if(i===3){
@@ -63,7 +63,7 @@ const house=(()=>{
     caption=L('His easel is gone. Shall I leave the books and candle?','他的畫架不見了。書和燭臺，要留下嗎？');
     buttons=btn('leave',L('Leave them','留著'),'','act')+btn('clear',L('Put them away','收起來'),'','tonal')
    }else{
-    caption=hs.choice===2?L('The weave still dips where the books lay.','書放過的地方，還留著一道淺痕。'):L('The book is open where he left off.','書仍停在他讀到的那一頁。');
+    caption=hs.choice===2?L('The weave still dips where the books lay.','書放過的地方，還留著一道淺痕。'):L('I wonder which of these books he finished.','不知道這兩本書，他讀完了哪一本。');
     buttons=btn('reconsider',L('Change my mind','再想一想'),'retry','pill')+btn('sit',L('Sit down','坐下'),'down','act')
    }
    if(pose){
@@ -81,13 +81,14 @@ const house=(()=>{
    let a=hs.studio,it=items()[selected],panel='',controls='';
    if(pane===0)panel=objects.map((o,j)=>btn('put'+j,T(o),'','choice'+(a.items.some(q=>q.name===names[j])?' active':''))).join('');
    if(pane===1)panel=[['chair',seats],['light',moods],['wall',walls],['weather',weather]].map(([k,l])=>btn('cycle'+k,T(l[a[k]]),'retry','tonal')).join('');
+   if(pane===1)panel+=small('centre',L('Centre view','視角回正'),'frame');
    if(pane===2)panel=it?small('west',L('Left','向左'),'left')+small('north',L('Farther','向後'),'up')+small('south',L('Closer','向前'),'down')+small('east',L('Right','向右'),'right')+btn('rotate',L('Rotate','旋轉'),'retry','tonal')+btn('remove',L('Remove','移除'),'minus','tonal'):'';
    let note=it?T(objects[names.indexOf(it.name)])+'　·　'+L('Drag to place','拖曳擺放'):L('Choose an object. Drag the background to orbit.','選擇物件。拖曳背景可轉動視角。');
-   if(it)pins=pin('chosen',-70,-70,T(objects[names.indexOf(it.name)]),'<span></span>','draggable');
+   if(it&&pane!==1)pins=pin('chosen',-70,-70,T(objects[names.indexOf(it.name)]),'<span></span>','draggable');
    controls=btn('pane0',L('Objects','物件'),'plus','choice'+(pane===0?' active':''))+btn('pane1',L('Setting','場景'),'eye','choice'+(pane===1?' active':''));
    if(it)controls+=btn('pane2',L('Place','擺放'),'frame','choice'+(pane===2?' active':''));
    controls+=btn('export',L('Print','輸出'),'save','act');
-   alt='<div class="palette"><small>'+note+'</small><div class="row selectlist">'+panel+'</div><div class="row">'+controls+'</div></div>';
+   alt='<div class="palette"><small>'+(pane===1?L('Chair　·　Light　·　Wall　·　Window','椅子　·　光線　·　牆色　·　窗景'):note)+'</small><div class="row selectlist">'+panel+'</div><div class="row">'+controls+'</div></div>';
   }
   $('pins').innerHTML=pins;
   ui(header+(alt||'<div class="dock"><div class="caption">'+caption+'</div><div class="row">'+buttons+'</div></div>'));
@@ -102,9 +103,7 @@ const house=(()=>{
     let list=items(),name=names[k],old=list.findIndex(o=>o.name===name);
     if(old!==-1){selected=old;pane=2;layout();return}
     if(list.length===4){toast(L('Give the next object some space. Select an object to remove it.','請先選取並移除一件物品，騰出位置。'));return}
-    let spot=[[0,0],[-.12,-.10],[.105,-.1],[-.117,.11],[.12,.108]].find(([x,z])=>list.every(q=>Math.hypot(x-q.x,z-q.z)>.14))||[.09,0];
-    if(list.length===1&&Math.abs(list[0].x)<.035){list[0].x=-.109;list[0].z=-.018;spot=[.11,.01]}
-    list.push({name,x:spot[0],z:spot[1],a:name==='camera'?-.23:.12});selected=list.length-1;pane=2
+    list.push({name,x:0,z:0,a:name==='camera'?-.23:.12});settle(list);selected=list.length-1;pane=2
    }
    sound.play('wood');sync()
  }
@@ -122,8 +121,9 @@ const house=(()=>{
   if(a.startsWith('bloom'))return add(+a.slice(5));
   if(a.startsWith('put'))return add(+a.slice(3));
   if(a.startsWith('pane')){pane=+a.slice(4);layout();return}
+  if(a==='centre'){resetView();changes=2;save();return}
   if(a==='tone'){s.backdrop=(s.backdrop+1)%3;hs.backdrop=s.backdrop}
-  if(a==='remove'){if(selected>=0)items().splice(selected,1);selected=items().length-1;if(selected<0)pane=0}
+  if(a==='remove'){if(selected>=0)items().splice(selected,1);selected=items().length-1;if(selected<0)pane=0;if(i===5)settle(items())}
   if(a==='rotate'&&items()[selected])items()[selected].a+=Math.PI/8;
   if(a==='compose'){pose=1;resetView();sound.play('paint');fade=0}
   if(a==='edit'){pose=0;fade=0;resetView()}
@@ -131,7 +131,7 @@ const house=(()=>{
   if(a==='compare'){pose=1;fade=0;sound.play('paint')}
   if(a==='clear'||a==='leave'||a==='reconsider'){hs.choice=a==='clear'?2:a==='leave'?1:0;sound.play('wood')}
   if(a==='sit'){pose=1;fade=0;sound.play('paint')}
-  if(a==='turn'){jump(4);standing=1;return}
+  if(a==='turn'){jump(4);standing=reduced?0:1;return}
   if(a==='self'){pose=1;fade=0;sound.play('paint')}
   if(a==='mirror'){reveal=true;fade=0;hs.finished=true;sound.play('find')}
   if(a.startsWith('cycle')){
@@ -158,7 +158,9 @@ const house=(()=>{
  function delta(dx,dz){
   let it=items()[selected];if(!it)return;
   if(hs.i===1){it.x=clamp(it.x+dx,-.42,.42);it.y=clamp(it.y-dz,.515,1.14)}
-  if(hs.i===5){it.x=clamp(it.x+dx,-.155,.155);it.z=clamp(it.z+dz,-.131,.131)}
+  if(hs.i===5&&!placeProp(items(),it,it.x+dx,it.z+dz)){
+   if(!placeProp(items(),it,it.x+dx,it.z))placeProp(items(),it,it.x,it.z+dz)
+  }
   atelier.sync();changes=2;save()
  }
  function move(d,dx,dy){
@@ -174,7 +176,7 @@ const house=(()=>{
  function up(){dragPick=false}
  function key(k){
   if(failed)return;
-  if(k==='0'){resetView();changes=1}
+  if(k==='0'){resetView();changes=1;save()}
   if(k===' '){let control=$('interface').querySelector('.act');if(control)act(control.dataset.do)}
   if(k==='delete'&&[1,5].includes(hs.i)&&!pose)act('remove')
  }
@@ -200,19 +202,6 @@ const house=(()=>{
  }
  function paintOverlay(){
   let g=ctx;
-  if(hs.i===5&&hs.studio.weather!==0){
-   let n=hs.studio.weather,tim=reduced?0:clock;
-   let rect=[[-1.45,.67],[-.5,.67],[-.5,2.08],[-1.45,2.08]].map(([x,y])=>atelier.project(x,y,-.57));
-   g.save();g.beginPath();rect.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.clip();
-   if(n===2){g.fillStyle='#7198b79c';g.fillRect(0,0,W,H)}
-   for(let j=0;j<320;j++){
-    let x=W*(Math.sin(j*564.3)*.5+.5),y=H*((j*.6194+tim*[0,0,1,.13][n])%1);
-    if(n===2){g.strokeStyle='#f0f9ff77';g.beginPath();g.moveTo(x,y);g.lineTo(x-3,y+10);g.stroke()}
-    if(n===3){g.fillStyle='#ffdfcf';g.beginPath();g.ellipse(x,y,2.4,4,Math.sin(j+tim),0,tau);g.fill()}
-    if(n===1&&j%5===0)glow(g,x,y,5,'#ffe89c',.63+Math.sin(j+tim)*.26)
-   }
-   g.restore()
-  }
   if(!pose&&hs.i===0&&!hs.chores.includes(0)){
    let [x,y]=atelier.project(-1.74,1.14,-1.38);glow(g,x,y,H*.112,'#ffba42',.43)
   }
@@ -220,10 +209,14 @@ const house=(()=>{
   if(hs.i===2){
    g.save();g.globalAlpha=fade;
    g.fillStyle='#0a1523df';g.fillRect(0,0,W,H);
-   let names=[['sunflowers','artist'],['wheat','sower'],['night','rhone']][hs.pair];
+   let names=[['bouquet','artist'],['wheat','sower'],['night','rhone']][hs.pair];
+   let tag=[[L('Your still life','你的靜物畫'),L('Paul Gauguin · 1888','保羅・高更 · 1888')],[L('Wheat Field with Cypresses · 1889','麥田與絲柏 · 1889'),L('The Sower · 1888','播種者 · 1888')],[L('The Starry Night · 1889','星夜 · 1889'),L('Starry Night over the Rhône · 1888','隆河上的星夜 · 1888')]][hs.pair];
    for(let i of [0,1]){
-    let vertical=isPhone();let x=vertical?W*.5:W*(.291+i*.418),y=vertical?H*(.338+i*.264):H*.49;
-    mount(g,art[names[i]],x,y,W*(vertical?.76:.375),H*(vertical?.221:.52))
+    let vertical=H>W*1.12;let x=vertical?W*.5:W*(.291+i*.418),y=vertical?H*(.292+i*.30):H*.458;
+    let height=H*(vertical?.197:H<510?.39:.509),width=W*(vertical?.76:.375);
+    mount(g,art[names[i]],x,y,width,height);
+    g.fillStyle='#ffe39e';g.textAlign='center';g.font=(vertical||H<500?13:16)+'px Georgia';
+    g.fillText(tag[i],x,y+height*.5+(H<540?25:30),width)
    }
    g.restore()
   }else{
@@ -240,13 +233,14 @@ const house=(()=>{
  }
  function tick(dt){
   if(failed)return;
-  t+=dt;input(dt);
+  input(dt);
   let newOpen=hs.chores.includes(0)?1:0,amt=reduced?1:1-Math.exp(-dt*4);
   let imp=hs.i===0?.13+.213*hs.chores.length:hs.i===1&&!pose?.43:1;
   if(Math.abs(s.open-newOpen)+Math.abs(imp-s.pigment)>.003)changes=2;
   s.open=mix(s.open,newOpen,amt);s.pigment=mix(s.pigment,imp,amt);
+  if(reduced)standing=0;
   if(standing>0){standing=Math.max(0,standing-dt/1.45);s.yaw=.86*standing;s.rise=.32*standing;s.zoom=-.25*standing;changes=2}
-  if(changes>0||!reduced&&clock-lastFrame>.05&&(hs.i===0&&!newOpen||hs.i===3||hs.i===5&&hs.studio.light===2)){
+  if(changes>0||!reduced&&clock-lastFrame>.05&&(hs.i===0&&!newOpen||hs.i===3||hs.i===5&&(hs.studio.light===2||hs.studio.weather!==0))){
    atelier.draw(s,Math.round(W*D),Math.round(H*D));lastFrame=clock;changes--;pinPositions()
   }
   ctx.clearRect(0,0,W,H);
@@ -254,7 +248,7 @@ const house=(()=>{
  }
  function printArt(){
   let isVase=hs.i===1,can=surface(1800,2200),g=can.getContext('2d');
-  let view={...s,zoom:0,rise:0,yaw:0};
+  let view={...s,zoom:0,rise:isVase?0:s.rise,yaw:0};
   let out=atelier.draw(view,1800,2200,true);
   g.drawImage(out,0,0);vignette(g,1800,2200,.22);
   // Dry-brush hatching follows the local luminance gradient of the composed 3D still life.
